@@ -1,0 +1,17 @@
+ddsm115_mecanum_drive_node:
+  ros__parameters:
+    front_left_motor_id: 4
+    front_right_motor_id: 3
+    rear_left_motor_id: 2
+    rear_right_motor_id: 1
+    wheel_radius: 0.15
+    wheel_base: 0.23
+    track_width: 0.335
+    front_left_wheel_direction: 1.0
+    front_right_wheel_direction: -1.0
+    rear_left_wheel_direction: 1.0
+    rear_right_wheel_direction: -1.0
+    command_publish_rate: 20.0
+    command_timeout: 0.5
+    brake_on_timeout: false
+    velocity_low_pass_time_constant: 0.1
