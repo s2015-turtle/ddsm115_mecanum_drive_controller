@@ -1,15 +1,19 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription # ← 追加
 from launch.substitutions import LaunchConfiguration
+from launch.launch_description_sources import PythonLaunchDescriptionSource # ← 追加
 from launch_ros.actions import Node
 from ament_index_python.packages import get_package_share_directory
 import os
-
 
 def generate_launch_description():
     package_share = get_package_share_directory("ddsm115_mecanum_drive_controller")
     slam_config = os.path.join(package_share, "config", "slam_toolbox.yaml")
     mecanum_config = os.path.join(package_share, "config", "ddsm115_mecanum_drive.yaml")
+
+    # 公式slam_toolboxのLaunchファイルへのパスを取得（追加）
+    slam_toolbox_share = get_package_share_directory("slam_toolbox")
+    slam_launch_file = os.path.join(slam_toolbox_share, "launch", "online_async_launch.py")
 
     return LaunchDescription([
         DeclareLaunchArgument("slam_params_file", default_value=slam_config),
@@ -21,6 +25,8 @@ def generate_launch_description():
         DeclareLaunchArgument("laser_roll", default_value="0.0"),
         DeclareLaunchArgument("laser_pitch", default_value="0.0"),
         DeclareLaunchArgument("laser_yaw", default_value="0.0"),
+        
+        # 1. メカナムのノード（そのまま）
         Node(
             package="ddsm115_mecanum_drive_controller",
             executable="ddsm115_mecanum_drive_node",
@@ -28,6 +34,8 @@ def generate_launch_description():
             output="screen",
             parameters=[LaunchConfiguration("mecanum_params_file")],
         ),
+        
+        # 2. 静的TFのノード（そのまま）
         Node(
             package="tf2_ros",
             executable="static_transform_publisher",
@@ -44,11 +52,13 @@ def generate_launch_description():
                 "--child-frame-id", LaunchConfiguration("laser_frame_id"),
             ],
         ),
-        Node(
-            package="slam_toolbox",
-            executable="sync_slam_toolbox_node",
-            name="slam_toolbox",
-            output="screen",
-            parameters=[LaunchConfiguration("slam_params_file")],
+        
+        # 3. SLAM Toolbox（NodeからIncludeに置き換え！）
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(slam_launch_file),
+            launch_arguments={
+                'slam_params_file': LaunchConfiguration("slam_params_file"),
+                'use_sim_time': 'false'
+            }.items(),
         ),
     ])
