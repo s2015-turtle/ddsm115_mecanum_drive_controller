@@ -44,9 +44,14 @@ public:
 
     validate_parameters();
 
-    cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+    // cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+    //   "cmd_vel", 10,
+    //   std::bind(&Ddsm115MecanumDriveNode::cmd_vel_callback, this, std::placeholders::_1));
+
+    cmd_vel_stamped_sub_ = create_subscription<geometry_msgs::msg::TwistStamped>(
       "cmd_vel", 10,
-      std::bind(&Ddsm115MecanumDriveNode::cmd_vel_callback, this, std::placeholders::_1));
+      std::bind(&Ddsm115MecanumDriveNode::cmd_vel_stamped_callback, this, std::placeholders::_1));
+
 
     front_left_status_sub_ = create_subscription<ddsm115_ros2_driver::msg::Ddsm115Status>(
       motor_topic(front_left_motor_id_, "status"), 10,
@@ -136,6 +141,12 @@ private:
     last_cmd_time_ = now();
   }
 
+  void cmd_vel_stamped_callback(const geometry_msgs::msg::TwistStamped::SharedPtr msg)
+  {
+    last_command_ = msg->twist;
+    last_cmd_time_ = msg->header.stamp;
+  }
+
   void front_left_status_callback(const ddsm115_ros2_driver::msg::Ddsm115Status::SharedPtr msg)
   {
     update_wheel_state(*msg, now(), front_left_wheel_direction_, front_left_wheel_state_);
@@ -166,7 +177,7 @@ private:
       const double dt = (sample_time - state.last_position_time).seconds();
       if (dt > 0.0) {
         const double delta_deg = shortest_angular_distance_deg(state.last_position_deg, msg.position);
-        const double raw_velocity_rad_s = deg_to_rad(delta_deg) / dt * wheel_direction;
+        const double raw_velocity_rad_s = -(deg_to_rad(delta_deg)) / dt * wheel_direction;
         state.estimated_velocity_rad_s = low_pass_filter(
           raw_velocity_rad_s,
           state.estimated_velocity_rad_s,
@@ -328,7 +339,7 @@ private:
     if (dt > 0.0) {
       const double vx = twist_msg.twist.linear.x;
       const double vy = twist_msg.twist.linear.y;
-      const double wz = -twist_msg.twist.angular.z;
+      const double wz = twist_msg.twist.angular.z;
 
       const double cos_yaw = std::cos(odom_yaw_);
       const double sin_yaw = std::sin(odom_yaw_);
@@ -396,6 +407,7 @@ private:
   WheelState rear_right_wheel_state_;
 
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr cmd_vel_sub_;
+  rclcpp::Subscription<geometry_msgs::msg::TwistStamped>::SharedPtr cmd_vel_stamped_sub_;
   rclcpp::Subscription<ddsm115_ros2_driver::msg::Ddsm115Status>::SharedPtr front_left_status_sub_;
   rclcpp::Subscription<ddsm115_ros2_driver::msg::Ddsm115Status>::SharedPtr front_right_status_sub_;
   rclcpp::Subscription<ddsm115_ros2_driver::msg::Ddsm115Status>::SharedPtr rear_left_status_sub_;
