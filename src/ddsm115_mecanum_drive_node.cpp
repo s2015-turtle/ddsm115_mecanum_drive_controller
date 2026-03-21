@@ -44,9 +44,9 @@ public:
 
     validate_parameters();
 
-    // cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
-    //   "cmd_vel", 10,
-    //   std::bind(&Ddsm115MecanumDriveNode::cmd_vel_callback, this, std::placeholders::_1));
+    cmd_vel_sub_ = create_subscription<geometry_msgs::msg::Twist>(
+      "cmd_vel_joy", 10,
+      std::bind(&Ddsm115MecanumDriveNode::cmd_vel_callback, this, std::placeholders::_1));
 
     cmd_vel_stamped_sub_ = create_subscription<geometry_msgs::msg::TwistStamped>(
       "cmd_vel", 10,

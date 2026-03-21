@@ -142,17 +142,57 @@ ros2 launch ddsm115_mecanum_drive_controller ddsm115_mecanum_drive.launch.py \
 
 現在速度の推定は `status.position` の差分から計算しており、さらに一次ローパスで平滑化しています。
 
-## SLAM
+## SLAM中用
 
-[slam_toolbox.yaml](/Users/yamato/ros2_kilted_pixi/src/ddsm115_mecanum_drive_controller/config/slam_toolbox.yaml) と
-[slam_toolbox.launch.py](/Users/yamato/ros2_kilted_pixi/src/ddsm115_mecanum_drive_controller/launch/slam_toolbox.launch.py) を追加しています。
+マッピング中は次を使います。
 
-この launch は以下を前提にしています。
+```bash
+ros2 launch ddsm115_mecanum_drive_controller slam_toolbox.launch.py
+```
+
+この設定は `slam_toolbox` 専用です。
+
+- `throttle_scans: 2`
+  - URG の scan 密度をそのまま全部入れず、処理落ちと queue 詰まりを抑えます。
+- `transform_timeout: 0.3`
+  - `scan` 時刻で `odom -> base_link` を引けない瞬間を減らします。
+- `minimum_travel_distance`, `minimum_travel_heading`
+  - メカナムの細かい移動でも地図更新しやすいよう、やや小さめにしています。
+
+## 地図保存後の Nav2 + AMCL 用
+
+保存済み地図で自己位置推定と経路追従を行う場合は、
+[nav2_amcl.yaml](/Users/yamato/ros2_kilted_pixi/src/ddsm115_mecanum_drive_controller/config/nav2_amcl.yaml) と
+[nav2_amcl.launch.py](/Users/yamato/ros2_kilted_pixi/src/ddsm115_mecanum_drive_controller/launch/nav2_amcl.launch.py) を使います。
+
+```bash
+ros2 launch ddsm115_mecanum_drive_controller nav2_amcl.launch.py \
+  map:=/absolute/path/to/your_map.yaml
+```
+
+この設定はメカナム前提で調整しています。
+
+- `amcl.robot_model_type: nav2_amcl::OmniMotionModel`
+  - 差動二輪ではなく全方向移動として自己位置推定します。
+- `controller_server.FollowPath.motion_model: Omni`
+  - Nav2 の局所制御も全方向移動モデルを使います。
+- `PreferForwardCritic` は入れていません。
+  - メカナムは横移動できるので、前進偏重は外しています。
+- `local_costmap` は `obstacle_layer + inflation_layer`
+  - 2D LiDAR 前提なので `voxel_layer` は使っていません。
+- `vx_max`, `vy_max`, `wz_max`
+  - まず安全側の値に落としてあります。実機確認後に上げてください。
+
+Nav2 では `slam_toolbox` と `amcl` を同時に使いません。
+
+- 地図作成中: `slam_toolbox.launch.py`
+- 保存済み地図で自己位置推定と経路追従: `nav2_amcl.launch.py`
+
+共通の前提は次です。
 
 - `/scan` を `urg_node2` が publish
 - `ddsm115_mecanum_drive_node` が `/odom` と `odom -> base_link` を publish
 - launch 内で `base_link -> laser` の固定 TF を publish
-- `slam_toolbox` が `map -> odom` を publish
 
 フレーム構成は次です。
 

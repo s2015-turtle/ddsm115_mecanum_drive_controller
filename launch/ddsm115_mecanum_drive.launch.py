@@ -13,6 +13,12 @@ def generate_launch_description():
         "ddsm115_mecanum_drive.yaml",
     )
 
+    joy_config = os.path.join(
+        get_package_share_directory("ddsm115_mecanum_drive_controller"),
+        "config",
+        "twist_joy.yaml",
+    )
+
     return LaunchDescription([
         DeclareLaunchArgument(
             "params_file",
@@ -48,5 +54,19 @@ def generate_launch_description():
                 "--frame-id", "base_link",
                 "--child-frame-id", LaunchConfiguration("laser_frame_id"),
             ],
+        ),
+        Node(
+            package='joy',
+            executable='joy_node',
+            name='joy_node',
+            parameters=[{'dev': '/dev/input/js0'}]
+        ),
+        # Teleopノード（Twist変換とリマップ）
+        Node(
+            package='teleop_twist_joy',
+            executable='teleop_node',
+            name='teleop_twist_joy_node',
+            parameters=[joy_config],
+            remappings=[('/cmd_vel', '/cmd_vel_joy')] # ここで名前を変更
         ),
     ])
