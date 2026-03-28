@@ -1,9 +1,9 @@
 ddsm115_mecanum_drive_node:
   ros__parameters:
-    front_left_motor_id: 4
-    front_right_motor_id: 3
-    rear_left_motor_id: 2
-    rear_right_motor_id: 1
+    front_left_motor_id: 1
+    front_right_motor_id: 2
+    rear_left_motor_id: 3
+    rear_right_motor_id: 4
     wheel_radius: 0.075
     wheel_base: 0.23
     track_width: 0.335

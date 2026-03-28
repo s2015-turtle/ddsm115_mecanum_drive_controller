@@ -42,7 +42,7 @@ def generate_launch_description():
         DeclareLaunchArgument("laser_z", default_value="0.0"),
         DeclareLaunchArgument("laser_roll", default_value="0.0"),
         DeclareLaunchArgument("laser_pitch", default_value="0.0"),
-        DeclareLaunchArgument("laser_yaw", default_value="0.0"),
+        DeclareLaunchArgument("laser_yaw", default_value="3.14159"),
         Node(
             package="ddsm115_mecanum_drive_controller",
             executable="ddsm115_mecanum_drive_node",

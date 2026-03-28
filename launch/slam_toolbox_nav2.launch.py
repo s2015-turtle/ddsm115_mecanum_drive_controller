@@ -10,7 +10,7 @@ def generate_launch_description():
     package_share = get_package_share_directory("ddsm115_mecanum_drive_controller")
     slam_config = os.path.join(package_share, "config", "slam_toolbox.yaml")
     mecanum_config = os.path.join(package_share, "config", "ddsm115_mecanum_drive.yaml")
-    nav2_config = os.path.join(package_share, "config", "nav2_params.yaml")
+    nav2_config = os.path.join(package_share, "config", "nav2_amcl.yaml")
 
     # 公式slam_toolboxのLaunchファイルへのパスを取得（追加）
     slam_toolbox_share = get_package_share_directory("slam_toolbox")
@@ -30,7 +30,7 @@ def generate_launch_description():
         DeclareLaunchArgument("laser_z", default_value="0.0"),
         DeclareLaunchArgument("laser_roll", default_value="0.0"),
         DeclareLaunchArgument("laser_pitch", default_value="0.0"),
-        DeclareLaunchArgument("laser_yaw", default_value="0.0"),
+        DeclareLaunchArgument("laser_yaw", default_value="3.14159"),
         
         # 1. メカナムのノード（そのまま）
         Node(
